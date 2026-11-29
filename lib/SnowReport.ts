@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { MOUNTAINS, type MountainId } from "@/config/mountains";
+import { hold } from "@/lib/Hold";
 import { fmtTime, readSnowReport, type SnowReport } from "@/lib/SnowReaders";
 import { recall, remember } from "@/lib/SnowStore";
 
@@ -23,12 +24,14 @@ export function isSnowSeason(now: Date) {
 export async function getSnowReport(id: MountainId): Promise<SnowReport | null> {
   "use cache";
   // Resorts update once or twice a day, usually early morning.
-  cacheLife({ stale: 300, revalidate: 1800, expire: 3 * 3600 });
+  cacheLife({ stale: 300, revalidate: 1800, expire: 6 * 3600 });
 
   if (!isSnowSeason(new Date())) return null;
   const timeZone = MOUNTAINS.find((m) => m.id === id)?.timeZone ?? TZ;
   try {
-    const report = await readSnowReport(id, timeZone);
+    // Held for the half hour too (see lib/Hold.ts), so an expired-page rebuild
+    // doesn't read every resort's site again.
+    const report = await hold(`snow-report:${id}`, 1800_000, () => readSnowReport(id, timeZone));
     if (report.status === "ok") await remember(id, report);
     return report;
   } catch (err) {

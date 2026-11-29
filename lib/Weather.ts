@@ -14,7 +14,7 @@ const MAX_AGE_MS = 90 * 60 * 1000;
 // without another API call.
 export async function getCurrentConditions(): Promise<Record<PlaceId, HillNow>> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const snapshot = await fetchSnapshot();
   const now = Date.now();

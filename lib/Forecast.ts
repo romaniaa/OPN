@@ -97,7 +97,7 @@ export async function getPointReadings(region: RegionId): Promise<PointReading[]
 // conditions use, so a page shows one freezing level throughout.
 export async function getFreezingSeries(ids: PlaceId[]): Promise<FreezingSeries> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const [snapshot, now] = await Promise.all([fetchSnapshot(), getCurrentConditions()]);
   const TZ = timeZoneOf(ids[0]);
@@ -200,7 +200,7 @@ export async function getDailyForecast(
   id: PlaceId
 ): Promise<{ days: DayForecast[]; updated: string; timeZone: string }> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const snapshot = await fetchSnapshot();
   const timeZone = timeZoneOf(id);
@@ -224,7 +224,7 @@ export async function getSnowOutlook(): Promise<
   Record<PlaceId, Pick<DayForecast, "date" | "top">[]>
 > {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const snapshot = await fetchSnapshot();
   const now = new Date();

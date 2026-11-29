@@ -4,6 +4,7 @@ import { MOUNTAINS, type MountainId } from "@/config/mountains";
 import type { ZoneId } from "@/config/zones";
 import { ZONES } from "@/config/zones";
 import { round1 } from "@/lib/Format";
+import { hold } from "@/lib/Hold";
 
 // Measured weather from automated stations near the backcountry zones, via
 // Avalanche Canada's public feed. Its use falls under the same Avalanche Canada
@@ -85,7 +86,10 @@ function summarise(id: number, rows: Measurement[]): StationSummary | null {
 export async function fetchStations(): Promise<Record<number, StationSummary | null>> {
   "use cache: remote";
   cacheLife({ stale: 300, revalidate: 1800, expire: 6 * 3600 });
+  return hold("stations", 1800_000, loadStations);
+}
 
+async function loadStations(): Promise<Record<number, StationSummary | null>> {
   const entries = await Promise.all(
     STATIONS.map(async (s) => {
       try {
@@ -112,7 +116,7 @@ export type ZoneStation = (typeof STATIONS)[number] & {
 // The stations for one zone with their latest readings, judged against now.
 export async function getZoneStations(id: ZoneId): Promise<ZoneStation[]> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const zone = ZONES.find((z) => z.id === id);
   if (!zone || zone.stations.length === 0) return [];
@@ -145,7 +149,7 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
 // isn't reporting, or reports no snow depth.
 export async function getHillSnowStation(id: MountainId): Promise<HillStation | null> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const hill = MOUNTAINS.find((m) => m.id === id);
   const config = hill?.snowStation != null ? stationById(hill.snowStation) : undefined;

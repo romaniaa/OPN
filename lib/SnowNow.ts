@@ -64,7 +64,7 @@ export function zoneSnow(stations: ZoneStation[]): SnowNow | undefined {
 // stations are cached on their own schedules; this only reshapes them.
 export async function getSnowNow(): Promise<Partial<Record<PlaceId, SnowNow>>> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const out: Partial<Record<PlaceId, SnowNow>> = {};
 
