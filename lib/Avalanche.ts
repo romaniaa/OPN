@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { ZONES, type ZoneId } from "@/config/zones";
 import { isRated, type AvalancheForecast, type Danger } from "@/lib/Danger";
+import { hold } from "@/lib/Hold";
 
 // The forecast shapes and danger helpers live in lib/Danger.ts, safe to use in the browser.
 export {
@@ -106,7 +107,10 @@ function parse(raw: RawProduct): AvalancheForecast {
 export async function fetchAvalancheForecasts(): Promise<Record<ZoneId, AvalancheForecast>> {
   "use cache: remote";
   cacheLife({ stale: 300, revalidate: 3600, expire: 6 * 3600 });
+  return hold("avalanche-forecasts", 3600_000, loadAvalancheForecasts);
+}
 
+async function loadAvalancheForecasts(): Promise<Record<ZoneId, AvalancheForecast>> {
   const entries = await Promise.all(
     ZONES.map(async (z) => {
       const url = `${API}?lat=${z.lat}&long=${z.lon}`;
@@ -122,7 +126,7 @@ export async function fetchAvalancheForecasts(): Promise<Record<ZoneId, Avalanch
 // days that have passed are dropped.
 export async function getAvalancheForecast(id: ZoneId): Promise<AvalancheForecast> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const f = (await fetchAvalancheForecasts())[id];
   const now = Date.now();

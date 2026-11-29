@@ -64,7 +64,7 @@ export interface NavStatus {
 // serializable, since every page sends it to the browser with the nav.
 export async function getNavStatus(): Promise<NavStatus> {
   "use cache";
-  cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 900, expire: 6 * 3600 });
 
   const { now, avalanche } = await getPlacesNow();
   const places: Record<string, PlaceStatus> = {};

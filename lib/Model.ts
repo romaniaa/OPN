@@ -3,6 +3,7 @@ import { MOUNTAINS } from "@/config/mountains";
 import { ZONES } from "@/config/zones";
 import type { PlaceId } from "@/lib/Place";
 import { summariseDays, type DayForecast } from "@/lib/Daily";
+import { hold } from "@/lib/Hold";
 import { freezingLevel, type Profile, type WindProfile } from "@/lib/Profile";
 
 // The pure profile maths lives in lib/Profile.ts, safe to use in the browser.
@@ -12,7 +13,8 @@ export { freezingLevel, tempAt, windAloft, type Profile, type WindProfile } from
 // by every page through the remote cache. The site runs as one `next start` server
 // on Railway, where that cache is Next's in-memory one (50 MB, cacheMaxMemorySize),
 // so one fetch serves the home page, every hill page and any later dashboard until
-// the server restarts. Pages pick the current hour from it (see lib/Weather.ts).
+// the server restarts; lib/Hold.ts keeps it to one an hour even when Next skips
+// that cache. Pages pick the current hour from it (see lib/Weather.ts).
 //
 // Free tier: 10,000 calls a day. Open-Meteo weights a request by its locations,
 // variables (per 10) and days (per 14): 36 variables over 17 days is about 4.4
@@ -240,7 +242,12 @@ export async function fetchSnapshot(): Promise<Snapshot> {
   "use cache: remote";
   // The model runs a few times a day, so hourly is plenty.
   cacheLife({ stale: 300, revalidate: 3600, expire: 6 * 3600 });
+  // Also held in this process for the hour, since Next skips the cache when it
+  // rebuilds an expired page (see lib/Hold.ts).
+  return hold("model-snapshot", 3600_000, loadSnapshot);
+}
 
+async function loadSnapshot(): Promise<Snapshot> {
   const now = Date.now();
   const { model, data } = await fetchPoints(
     PLACES,
