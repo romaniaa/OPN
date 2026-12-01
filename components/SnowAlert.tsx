@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import PlaceIcon from "@/components/PlaceIcon";
+import SnowAlertAccordion from "@/components/SnowAlertAccordion";
 import { NAV_FORWARD } from "@/components/Transitions";
+import { regionById } from "@/config/regions";
 import { weekday } from "@/lib/Format";
 import type { Place, PlaceId } from "@/lib/Place";
 import { SNOW_ALERT_CM, SNOW_ALERT_DAYS, type SnowAlert } from "@/lib/SnowAlert";
@@ -182,32 +184,139 @@ export function SnowAlertBanner({
     .filter(Boolean)
     .join(" and ");
 
+  const intro = (
+    <p>
+      {subject} {items.length === 1 ? "has" : "have"} more than {SNOW_ALERT_CM} cm of snow in
+      a day, fallen in the last 24 hours or forecast in the next {SNOW_ALERT_DAYS} days.
+    </p>
+  );
+
+  // One place reads at a glance, as a line under the sentence.
+  if (items.length === 1) {
+    const { place, alert } = items[0];
+    return (
+      <Banner>
+        {intro}
+        <p className="mt-2">
+          <Link
+            href={place.href}
+            transitionTypes={NAV_FORWARD}
+            className="inline-flex items-center gap-1.5 text-ink hover:underline"
+          >
+            <PlaceIcon place={place} className="h-3 w-4" />
+            {place.fullName}
+            {place.kind === "zone" && " backcountry"}
+            <span aria-hidden="true" className="font-semibold tabular-nums text-warm">
+              {alert.fallen != null ? "+" : ""}
+              {short(alert)}
+            </span>
+            <span className="sr-only">: {describe(alert)}</span>
+          </Link>
+        </p>
+      </Banner>
+    );
+  }
+
+  // Several go in a table, with the figures in columns so they line up to
+  // compare, inside an accordion.
   return (
-    <Banner>
-      <p>
-        {subject} {items.length === 1 ? "has" : "have"} more than {SNOW_ALERT_CM} cm of snow
-        in a day, fallen in the last 24 hours or forecast in the next {SNOW_ALERT_DAYS} days.
-      </p>
-      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
-        {items.map(({ place, alert }) => (
-          <li key={place.id}>
-            <Link
-              href={place.href}
-              transitionTypes={NAV_FORWARD}
-              className="flex items-center gap-1.5 text-ink hover:underline"
-            >
-              <PlaceIcon place={place} className="h-3 w-4" />
-              {place.fullName}
-              {place.kind === "zone" && " backcountry"}
-              <span aria-hidden="true" className="font-semibold tabular-nums text-warm">
-                {alert.fallen != null ? "+" : ""}
-                {short(alert)}
-              </span>
-              <span className="sr-only">: {describe(alert)}</span>
-            </Link>
-          </li>
+    <SnowAlertAccordion
+      icon={<Snowflake className="mt-0.5 h-5 w-5 shrink-0 text-warm" />}
+      summary={subject}
+    >
+      {intro}
+      <AlertTable items={items} />
+    </SnowAlertAccordion>
+  );
+}
+
+// A blank figure: a dash on screen, "none" to a screen reader.
+const None = () => (
+  <>
+    <span aria-hidden="true" className="text-faint">
+      –
+    </span>
+    <span className="sr-only">none</span>
+  </>
+);
+
+function AlertTable({ items }: { items: { place: Place; alert: SnowAlert }[] }) {
+  const num = "py-2 pl-3 text-right tabular-nums whitespace-nowrap";
+  // A column every row would leave blank is left out.
+  const fell = items.some((i) => i.alert.fallen != null);
+  const forecasts = items.some((i) => i.alert.forecast != null);
+  return (
+    <table className="mt-3 w-full text-left text-sm">
+      <caption className="sr-only">Hills and zones with a snowfall alert</caption>
+      <thead>
+        <tr className="text-xs text-muted">
+          <th scope="col" className="pb-1.5 font-normal">
+            Hill or zone
+          </th>
+          {fell && (
+            <th scope="col" className="pb-1.5 pl-3 text-right font-normal whitespace-nowrap">
+              Last 24 h
+            </th>
+          )}
+          {forecasts && (
+            <>
+              <th scope="col" className="pb-1.5 pl-3 text-right font-normal">
+                Forecast
+              </th>
+              <th scope="col" className="pb-1.5 pl-3 text-right font-normal">
+                Day
+              </th>
+            </>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {items.map(({ place, alert: { fallen, forecast } }) => (
+          <tr key={place.id} className="border-t border-warm/20">
+            {/* max-w-0 with w-full lets the name truncate rather than push the
+                figures off a narrow screen. */}
+            <th scope="row" className="w-full max-w-0 py-2 font-normal">
+              <Link
+                href={place.href}
+                transitionTypes={NAV_FORWARD}
+                className="group flex items-center gap-2"
+              >
+                <PlaceIcon place={place} className="h-3 w-4 shrink-0" />
+                <span className="min-w-0">
+                  <span className="block truncate text-ink group-hover:underline">
+                    {place.fullName}
+                  </span>
+                  <span className="block truncate text-xs text-muted">
+                    {place.kind === "zone" ? "Backcountry · " : ""}
+                    {regionById(place.region).name}
+                  </span>
+                </span>
+              </Link>
+            </th>
+            {fell && (
+              <td className={num}>
+                {fallen != null ? (
+                  <span className="font-semibold text-warm">+{fallen} cm</span>
+                ) : (
+                  <None />
+                )}
+              </td>
+            )}
+            {forecasts && (
+              <>
+                <td className={num}>
+                  {forecast ? (
+                    <span className="font-semibold text-ink">{forecast.cm} cm</span>
+                  ) : (
+                    <None />
+                  )}
+                </td>
+                <td className={`${num} text-muted`}>{forecast ? when(forecast) : <None />}</td>
+              </>
+            )}
+          </tr>
         ))}
-      </ul>
-    </Banner>
+      </tbody>
+    </table>
   );
 }
