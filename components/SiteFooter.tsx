@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { NAV_FADE } from "@/components/Transitions";
+import PageLink from "@/components/PageLink";
 import { ExternalArrow } from "@/components/Icons";
 import PillLink from "@/components/PillLink";
 import { SITE_NAME } from "@/lib/Site";
@@ -46,14 +45,14 @@ export default function SiteFooter() {
           <nav aria-label="Legal">
             <ul className="flex gap-4">
               <li>
-                <Link href="/privacy" transitionTypes={NAV_FADE} className="underline hover:text-ink">
+                <PageLink href="/privacy" className="underline hover:text-ink">
                   Privacy
-                </Link>
+                </PageLink>
               </li>
               <li>
-                <Link href="/terms" transitionTypes={NAV_FADE} className="underline hover:text-ink">
+                <PageLink href="/terms" className="underline hover:text-ink">
                   Terms
-                </Link>
+                </PageLink>
               </li>
             </ul>
           </nav>

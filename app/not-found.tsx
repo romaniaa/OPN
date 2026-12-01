@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import { PAGE_TITLE, Page } from "@/components/Page";
 import { PLACES } from "@/lib/Place";
 
@@ -12,15 +12,15 @@ export default function NotFound() {
       <p className="text-ink-2">There&apos;s nothing at this address. Try one of the hills:</p>
       <ul className="flex flex-wrap gap-4">
         <li>
-          <Link href="/" className="underline hover:text-ink">
+          <PageLink href="/" className="underline hover:text-ink">
             My hills
-          </Link>
+          </PageLink>
         </li>
         {PLACES.filter((p) => p.kind === "hill").map((p) => (
           <li key={p.id}>
-            <Link href={p.href} className="underline hover:text-ink">
+            <PageLink href={p.href} className="underline hover:text-ink">
               {p.fullName}
-            </Link>
+            </PageLink>
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import {
   useEffect,
   useRef,
@@ -13,7 +13,6 @@ import {
 import { flushSync } from "react-dom";
 import { Check, Cross } from "@/components/Icons";
 import PlaceIcon from "@/components/PlaceIcon";
-import { NAV_FADE } from "@/components/Transitions";
 import { useDashboard } from "@/components/useDashboard";
 import { useSheet } from "@/components/useSheet";
 import { AREAS } from "@/config/regions";
@@ -402,14 +401,13 @@ function DrawerContents({ close }: { close: () => void }) {
 
         <p className="mt-6 text-xs text-faint">
           You can also add any hill from{" "}
-          <Link
+          <PageLink
             href="/hills"
-            transitionTypes={NAV_FADE}
             onClick={close}
             className="underline hover:text-ink"
           >
             All hills
-          </Link>{" "}
+          </PageLink>{" "}
           or its own page.
         </p>
       </div>

@@ -1,8 +1,7 @@
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import type { ReactNode } from "react";
 import PlaceIcon from "@/components/PlaceIcon";
 import SnowAlertAccordion from "@/components/SnowAlertAccordion";
-import { NAV_FORWARD } from "@/components/Transitions";
 import { regionById } from "@/config/regions";
 import { weekday } from "@/lib/Format";
 import type { Place, PlaceId } from "@/lib/Place";
@@ -198,9 +197,8 @@ export function SnowAlertBanner({
       <Banner>
         {intro}
         <p className="mt-2">
-          <Link
+          <PageLink
             href={place.href}
-            transitionTypes={NAV_FORWARD}
             className="inline-flex items-center gap-1.5 text-ink hover:underline"
           >
             <PlaceIcon place={place} className="h-3 w-4" />
@@ -211,7 +209,7 @@ export function SnowAlertBanner({
               {short(alert)}
             </span>
             <span className="sr-only">: {describe(alert)}</span>
-          </Link>
+          </PageLink>
         </p>
       </Banner>
     );
@@ -276,9 +274,8 @@ function AlertTable({ items }: { items: { place: Place; alert: SnowAlert }[] }) 
             {/* max-w-0 with w-full lets the name truncate rather than push the
                 figures off a narrow screen. */}
             <th scope="row" className="w-full max-w-0 py-2 font-normal">
-              <Link
+              <PageLink
                 href={place.href}
-                transitionTypes={NAV_FORWARD}
                 className="group flex items-center gap-2"
               >
                 <PlaceIcon place={place} className="h-3 w-4 shrink-0" />
@@ -291,7 +288,7 @@ function AlertTable({ items }: { items: { place: Place; alert: SnowAlert }[] }) 
                     {regionById(place.region).name}
                   </span>
                 </span>
-              </Link>
+              </PageLink>
             </th>
             {fell && (
               <td className={num}>
