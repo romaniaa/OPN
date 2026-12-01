@@ -1,7 +1,6 @@
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import type { ReactNode } from "react";
 import { ExternalArrow, NextArrow } from "@/components/Icons";
-import { NAV_FORWARD } from "@/components/Transitions";
 
 // A compact pill button that is a link. Filled for the main way out of a card
 // (e.g. a resort's own page), raised by default, and secondary (outlined and
@@ -13,14 +12,12 @@ export default function PillLink({
   filled = false,
   secondary = false,
   className = "",
-  transitionTypes = NAV_FORWARD,
 }: {
   href: string;
   children: ReactNode;
   filled?: boolean;
   secondary?: boolean;
   className?: string;
-  transitionTypes?: string[];
 }) {
   const external = /^https?:/.test(href);
   const cls = `orb-pill orb-pill-sm whitespace-nowrap ${secondary ? "orb-pill-secondary" : ""} ${className}`;
@@ -37,9 +34,9 @@ export default function PillLink({
       <span className="sr-only">(opens in a new tab)</span>
     </a>
   ) : (
-    <Link href={href} className={cls} data-on={filled || undefined} transitionTypes={transitionTypes}>
+    <PageLink href={href} className={cls} data-on={filled || undefined}>
       {children}
       {secondary && <NextArrow className="pill-arrow h-3.5 w-3.5" />}
-    </Link>
+    </PageLink>
   );
 }

@@ -1,8 +1,7 @@
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import { Page, PageFooter, PageHeader } from "@/components/Page";
 import PlaceGrid from "@/components/PlaceGrid";
 import { SnowAlertBanner } from "@/components/SnowAlert";
-import { NAV_FORWARD } from "@/components/Transitions";
 import { AvalancheCanada, OpenMeteo } from "@/components/Ui";
 import { PLACES, PLACES_BY_REGION } from "@/lib/Place";
 import { getPlacesNow } from "@/lib/Places";
@@ -24,9 +23,9 @@ export default async function HillsPage() {
         <p className="mt-2 max-w-3xl text-ink-2">
           Current conditions at every ski area and backcountry zone we cover, grouped by
           region. Open one for its freezing-level forecast, and lifts or avalanche danger.{" "}
-          <Link href="/" transitionTypes={NAV_FORWARD} className="underline hover:text-ink">
+          <PageLink href="/" className="underline hover:text-ink">
             Pick your favourites for My hills
-          </Link>
+          </PageLink>
           .
         </p>
       </PageHeader>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { Cross } from "@/components/Icons";
@@ -11,9 +10,9 @@ import MyHillsDrawer, {
   openMyHills,
   usePickerLabel,
 } from "@/components/MyHillsDrawer";
+import PageLink from "@/components/PageLink";
 import PlaceIcon from "@/components/PlaceIcon";
 import ThemeToggle from "@/components/ThemeToggle";
-import { NAV_BACK, NAV_FADE, NAV_FORWARD } from "@/components/Transitions";
 import { useDashboard } from "@/components/useDashboard";
 import { useSheet } from "@/components/useSheet";
 import { REGIONS, type RegionId } from "@/config/regions";
@@ -25,8 +24,6 @@ import type { NavStatus } from "@/lib/Places";
 // Tabs: My hills (the home page), one per region, and Backcountry. A hill's page
 // highlights its region; a zone's page highlights Backcountry.
 type ItemId = "mine" | "backcountry" | RegionId;
-
-const isRegion = (id: ItemId | null) => REGIONS.some((r) => r.id === id);
 
 function activeItem(pathname: string): ItemId | null {
   if (pathname === "/") return "mine";
@@ -51,9 +48,8 @@ function PlaceRow({
 }) {
   return (
     <li>
-      <Link
+      <PageLink
         href={place.href}
-        transitionTypes={NAV_FORWARD}
         onClick={onNavigate}
         aria-current={current ? "page" : undefined}
         className={`flex items-center gap-3 border-l-2 px-3 py-2.5 ${
@@ -90,7 +86,7 @@ function PlaceRow({
             </span>
           </span>
         )}
-      </Link>
+      </PageLink>
     </li>
   );
 }
@@ -101,27 +97,24 @@ function DrawerLink({
   href,
   pathname,
   onNavigate,
-  back = false,
   className = "orb-pill orb-pill-sm",
   children,
 }: {
   href: string;
   pathname: string;
   onNavigate: () => void;
-  back?: boolean; // heading home, to My hills
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <Link
+    <PageLink
       href={href}
-      transitionTypes={back ? NAV_BACK : NAV_FORWARD}
       onClick={onNavigate}
       aria-current={pathname === href ? "page" : undefined}
       className={className}
     >
       {children}
-    </Link>
+    </PageLink>
   );
 }
 
@@ -240,9 +233,6 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
     ...REGIONS.map((r) => ({ id: r.id, href: `/${r.id}`, label: r.name })),
     { id: "backcountry", href: "/backcountry", label: "Backcountry" },
   ];
-  // Region to region is a sideways move; My hills is home.
-  const transitionTo = (id: ItemId) =>
-    id === "mine" ? NAV_BACK : isRegion(id) && isRegion(active) ? NAV_FADE : NAV_FORWARD;
 
   const savedPlaces = saved.map(placeById).filter((p): p is Place => p != null);
 
@@ -272,9 +262,9 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
       {/* Phones: the brand up top, and the controls in a bar floating at the
           bottom centre, within reach of a thumb. */}
       <div className="py-3 md:hidden">
-        <Link href="/" transitionTypes={NAV_BACK} className="inline-flex py-0.5">
+        <PageLink href="/" className="inline-flex py-0.5">
           <Logo className="h-6 w-auto" />
-        </Link>
+        </PageLink>
       </div>
       <div
         // Named so it stays put, like the nav, while the page changes beneath it.
@@ -283,9 +273,8 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
       >
         <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-edge bg-raised/85 p-1.5 shadow-lg shadow-black/25 backdrop-blur-md">
           {/* Icons only; the current page's tab grows to show its name. */}
-          <Link
+          <PageLink
             href="/"
-            transitionTypes={NAV_BACK}
             aria-current={active === "mine" ? "page" : undefined}
             data-on={active === "mine" || undefined}
             className="orb-pill nav-tab min-h-11 border-transparent bg-transparent px-3"
@@ -299,7 +288,7 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
                 {saved.length}
               </span>
             ) : null}
-          </Link>
+          </PageLink>
           <button
             type="button"
             aria-haspopup="dialog"
@@ -326,16 +315,15 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
         ref={tabRow}
         className="relative mx-auto hidden max-w-8xl items-center gap-1 overflow-x-auto md:flex"
       >
-        <Link href="/" transitionTypes={NAV_BACK} className="mr-4 shrink-0 py-3">
+        <PageLink href="/" className="mr-4 shrink-0 py-3">
           <Logo className="h-6 w-auto" />
-        </Link>
+        </PageLink>
         {items.map((item) => {
           const isActive = item.id === active;
           return (
-            <Link
+            <PageLink
               key={item.id}
               href={item.href}
-              transitionTypes={transitionTo(item.id)}
               aria-current={isActive ? "page" : undefined}
               data-tab
               className={`flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-3 text-sm transition-colors ${
@@ -348,7 +336,7 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
                   {item.count}
                 </span>
               ) : null}
-            </Link>
+            </PageLink>
           );
         })}
         <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -389,7 +377,7 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
         aria-label="Site menu"
         tabIndex={-1}
         onClick={onDrawerClick}
-        className="fixed inset-x-0 outline-none top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-2xl border-0 border-t border-line-2 bg-sunken p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl transition-[translate] duration-500 ease-sheet starting:open:translate-y-full data-closing:translate-y-full data-closing:duration-300 data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-500 backdrop:ease-sheet starting:open:backdrop:bg-transparent data-closing:backdrop:duration-300 data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
+        className="fixed inset-x-0 outline-none top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-2xl border-0 border-t border-line-2 bg-sunken p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl transition-[translate] duration-500 ease-sheet data-entering:translate-y-full data-closing:translate-y-full data-closing:duration-300 data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-500 backdrop:ease-sheet data-entering:backdrop:bg-transparent data-closing:backdrop:duration-300 data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-line-2 px-4 py-3">
@@ -423,7 +411,7 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
               title="My hills"
               className=""
               link={
-                <DrawerLink href="/" pathname={pathname} onNavigate={close} back>
+                <DrawerLink href="/" pathname={pathname} onNavigate={close}>
                   {savedPlaces.length ? "Open" : "Pick some"}
                 </DrawerLink>
               }

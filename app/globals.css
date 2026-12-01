@@ -661,13 +661,6 @@
   --slide-offset: 80px;
 }
 
-::view-transition-old(.nav-fade) {
-  animation: 120ms ease-in both vt-fade reverse;
-}
-/* Waits for the old page to finish fading, so their text never overlaps. */
-::view-transition-new(.nav-fade) {
-  animation: 180ms ease-out 120ms both vt-fade;
-}
 
 /* People who ask for less motion get instant page changes: no slides, fades or
    morphs. */

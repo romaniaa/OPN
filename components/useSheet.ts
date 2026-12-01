@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, type MouseEvent } from "react";
 
 // Opening and closing for a modal <dialog> drawn as a sliding sheet.
 //
-// Opening slides in from CSS alone: the dialog's @starting-style puts it off
-// screen, so it transitions in as soon as showModal() adds it to the top layer.
+// Opening marks the dialog data-entering, which CSS puts off screen, and drops
+// the mark two frames later, so it slides in from a frame that has been drawn.
 //
 // Closing is the hard half. dialog.close() pulls it from the top layer at once,
 // and only Chromium (with transition-behavior and `overlay`) can keep it there
@@ -62,7 +62,20 @@ export function useSheet() {
       delete dialog.dataset.closing;
       return;
     }
-    if (!dialog.open) dialog.showModal();
+    if (dialog.open) return;
+    // Opens off screen (data-entering), and starts sliding in only once that
+    // has been drawn. Drawing the sheet's contents for the first time can take
+    // 100ms or more on a phone, and a transition started straight away (as
+    // @starting-style does) keeps running meanwhile, so by the first frame
+    // anyone sees it would already be most of the way in. The second frame is
+    // the first one after the sheet has been painted.
+    dialog.dataset.entering = "";
+    dialog.showModal();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        delete dialog.dataset.entering;
+      })
+    );
   }, []);
 
   // Escape fires cancel before the browser closes the dialog. Chromium only

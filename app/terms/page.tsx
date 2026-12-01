@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import LegalPage from "@/components/LegalPage";
 import { CREATOR_NAME, CREATOR_URL } from "@/components/SiteFooter";
 import { OPEN_GRAPH, SITE_NAME } from "@/lib/Site";
@@ -96,7 +96,7 @@ export default function TermsPage() {
       <h2>Privacy</h2>
       <p>
         How the site handles data is explained in the{" "}
-        <Link href="/privacy">Privacy Policy</Link>.
+        <PageLink href="/privacy">Privacy Policy</PageLink>.
       </p>
 
       <h2>Governing law</h2>

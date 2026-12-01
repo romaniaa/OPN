@@ -1,7 +1,6 @@
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import type { CSSProperties, ReactNode } from "react";
 import PinButton from "@/components/PinButton";
-import { NAV_FORWARD } from "@/components/Transitions";
 import type { Place } from "@/lib/Place";
 
 // A whole card that links to a place's page, outlined in the place's colour on
@@ -16,14 +15,13 @@ export function CardLink({
   children: ReactNode;
 }) {
   return (
-    <Link
+    <PageLink
       href={place.href}
-      transitionTypes={NAV_FORWARD}
       className={`group block flex-1 transition-shadow hover:shadow-[0_0_0_2px_var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/60 ${className}`}
       style={{ "--accent": place.color } as CSSProperties}
     >
       {children}
-    </Link>
+    </PageLink>
   );
 }
 

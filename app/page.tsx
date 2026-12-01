@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import DashboardControls from "@/components/DashboardControls";
 import Headline from "@/components/Headline";
 import MyHillsCards, { type CardData } from "@/components/MyHillsCards";
 import { JsonLd, PAGE_TITLE, Page, PageFooter, PageHeader } from "@/components/Page";
-import { NAV_FADE } from "@/components/Transitions";
 import PillLink from "@/components/PillLink";
 import { AvalancheCanada, OpenMeteo, SectionLabel } from "@/components/Ui";
 import { REGIONS } from "@/config/regions";
@@ -82,9 +81,9 @@ export default async function Home() {
             <span className="text-ink">Nothing here yet!</span> Hit{" "}
             <span className="whitespace-nowrap text-ink">Pick your hills</span> above, or{" "}
             <span className="whitespace-nowrap text-ink">+ Add to My hills</span> on{" "}
-            <Link href="/hills" transitionTypes={NAV_FADE} className="underline hover:text-ink">
+            <PageLink href="/hills" className="underline hover:text-ink">
               All hills
-            </Link>{" "}
+            </PageLink>{" "}
             or any hill&apos;s page. They&apos;ll be waiting for you next time.
           </p>
 

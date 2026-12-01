@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import { PinnedCard } from "@/components/CardLink";
 import ElevationVisualizer from "@/components/ElevationVisualizer";
 import { JsonLd, Page, PageFooter, PageHeader } from "@/components/Page";
 import PlaceIcon from "@/components/PlaceIcon";
 import TemperatureChart from "@/components/TemperatureChart";
-import { NAV_FORWARD, SharedTransition } from "@/components/Transitions";
+import { SharedTransition } from "@/components/Transitions";
 import { AvalancheCanada, OpenMeteo, SectionLabel, Unavailable } from "@/components/Ui";
 import WindChart from "@/components/WindChart";
 import ZoneDiagram from "@/components/ZoneDiagram";
@@ -56,15 +56,14 @@ export default async function RegionPage({ id }: { id: RegionId }) {
           <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-2">
             {places.map((p) => (
               <li key={p.id}>
-                <Link
+                <PageLink
                   href={p.href}
-                  transitionTypes={NAV_FORWARD}
                   className="flex items-center gap-1.5 hover:text-ink hover:underline"
                 >
                   <PlaceIcon place={p} className="h-3 w-4" />
                   {p.fullName}
                   {p.kind === "zone" && " backcountry"}
-                </Link>
+                </PageLink>
               </li>
             ))}
           </ul>

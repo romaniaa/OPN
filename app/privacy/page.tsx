@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import PageLink from "@/components/PageLink";
 import LegalPage from "@/components/LegalPage";
 import { CREATOR_NAME, CREATOR_URL } from "@/components/SiteFooter";
 import { OPEN_GRAPH, SITE_NAME } from "@/lib/Site";
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
       <p>
         Questions about privacy? Get in touch through{" "}
         <a href={CREATOR_URL}>romanhermens.com</a>. See also the{" "}
-        <Link href="/terms">Terms of Use</Link>.
+        <PageLink href="/terms">Terms of Use</PageLink>.
       </p>
     </LegalPage>
   );
