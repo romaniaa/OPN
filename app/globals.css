@@ -632,35 +632,51 @@
   animation: 450ms ease-out both vt-morph-in;
 }
 
-/* Forward and back are two moves in turn: the current page slides off and
-   fades, picking up speed as it goes, then the next one glides in from the
+/* Forward and back are two moves in turn: the screen as it is slides off and
+   fades, picking up speed as it goes, then the next page glides in from the
    other side and settles. The next page waits until the current one has gone,
    so their text never overlaps. --slide-offset is where each one leaves to or
-   comes from: left going forward, right coming back. */
+   comes from: left going forward, right coming back.
+
+   It moves the whole screen (the root snapshot), not the page's own element.
+   A page is up to 19,000px tall and mostly scrolled out of view, and iOS Safari
+   mishandles snapshots of elements that big or partly off screen (WebKit bugs
+   266660, 270147, 287422): on an iPhone the new page showed through the old one
+   as it left. The screen is always one viewport, the case every browser handles.
+   React still names each page's wrapper as it enters or leaves, so the
+   transition starts and carries its type; [data-page] takes that name away so
+   the page stays in the root snapshot. The nav keeps its own name and stays
+   put, and the morphing cards keep theirs. */
 :root {
   --page-exit: 220ms;
 }
-::view-transition-old(.nav-forward),
-::view-transition-old(.nav-back) {
+[data-page] {
+  view-transition-name: none !important;
+}
+/* Only page changes move the screen: in any other transition (a card morphing
+   on its own) it swaps at once rather than taking the browser's crossfade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+:root:active-view-transition-type(nav-forward, nav-back)::view-transition-old(root) {
   animation:
     var(--page-exit) cubic-bezier(0.4, 0, 1, 1) both vt-fade-out,
     var(--page-exit) cubic-bezier(0.4, 0, 1, 1) both vt-slide-out;
 }
-::view-transition-new(.nav-forward),
-::view-transition-new(.nav-back) {
+:root:active-view-transition-type(nav-forward, nav-back)::view-transition-new(root) {
   animation:
     260ms ease-out var(--page-exit) both vt-fade,
     420ms var(--ease-sheet) var(--page-exit) both vt-slide;
 }
-::view-transition-old(.nav-forward),
-::view-transition-new(.nav-back) {
+:root:active-view-transition-type(nav-forward)::view-transition-old(root),
+:root:active-view-transition-type(nav-back)::view-transition-new(root) {
   --slide-offset: -80px;
 }
-::view-transition-new(.nav-forward),
-::view-transition-old(.nav-back) {
+:root:active-view-transition-type(nav-forward)::view-transition-new(root),
+:root:active-view-transition-type(nav-back)::view-transition-old(root) {
   --slide-offset: 80px;
 }
-
 
 /* People who ask for less motion get instant page changes: no slides, fades or
    morphs. */
@@ -694,19 +710,6 @@
   animation: none;
 }
 
-/* The footer is in the layout, outside the pages' transitions, so it would be
-   part of the browser's whole-page crossfade, still fading out as the new page
-   fades in over it. Named, it goes at once instead and comes back after the
-   page's exit, wherever the new page puts it. */
-::view-transition-group(site-footer) {
-  animation: none;
-}
-::view-transition-old(site-footer) {
-  display: none;
-}
-::view-transition-new(site-footer) {
-  animation: 260ms ease-out var(--page-exit) both vt-fade;
-}
 
 @keyframes via-blur {
   30% {

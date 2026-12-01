@@ -23,13 +23,15 @@ export function Page({
   className?: string; // the column's spacing
   transition?: boolean;
 }) {
+  // data-page marks the element a page transition names, so the CSS can keep it
+  // in the whole-screen snapshot instead (see globals.css).
   const main = (
-    <main className="min-h-screen px-4 py-8 text-ink md:px-10">
+    <main data-page={banner ? undefined : ""} className="min-h-screen px-4 py-8 text-ink md:px-10">
       <div className={`mx-auto max-w-8xl ${className}`}>{children}</div>
     </main>
   );
   const page = banner ? (
-    <div>
+    <div data-page="">
       {banner}
       {main}
     </div>
