@@ -63,7 +63,10 @@ export default function DashboardControls() {
             openMyHills();
             setCopied(false);
           }}
-          className="orb-pill orb-pill-sm disabled:opacity-60"
+          // The page's main action, so it's filled, and a size up from the pills
+          // beside it.
+          data-on
+          className="orb-pill orb-pill-sm min-h-9 px-3.5 font-semibold shadow-sm shadow-black/20 disabled:opacity-60"
         >
           <Pencil className="h-4 w-4" />
           {pickerLabel}

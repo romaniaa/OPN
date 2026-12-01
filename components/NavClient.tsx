@@ -190,6 +190,13 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
   const pickerLabel = usePickerLabel();
 
   const { ref: drawer, open, close, onClick: onDrawerClick } = useSheet();
+  // showModal() focuses the first button inside, the theme toggle, which then
+  // wears a focus ring as though it had been chosen. Focusing the sheet itself
+  // instead still puts keyboard and screen reader users inside it, at the top.
+  const openDrawer = () => {
+    open();
+    drawer.current?.focus();
+  };
   // Next keeps recently visited pages mounted but hidden for instant back and
   // forward, so several navs can be in the document at once: ids must be unique.
   const drawerId = useId();
@@ -297,7 +304,7 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
             type="button"
             aria-haspopup="dialog"
             aria-controls={drawerId}
-            onClick={open}
+            onClick={openDrawer}
             aria-label="All hills: every hill and zone, with live conditions"
             data-on={path === "/hills" || undefined}
             className="orb-pill nav-tab min-h-11 border-transparent bg-transparent px-3"
@@ -380,8 +387,9 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
         data-nav-drawer
         ref={drawer}
         aria-label="Site menu"
+        tabIndex={-1}
         onClick={onDrawerClick}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-2xl border-0 border-t border-line-2 bg-sunken p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl transition-[translate] duration-300 ease-out starting:open:translate-y-full data-closing:translate-y-full data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-300 starting:open:backdrop:bg-transparent data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
+        className="fixed inset-x-0 outline-none top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-2xl border-0 border-t border-line-2 bg-sunken p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl transition-[translate] duration-500 ease-sheet starting:open:translate-y-full data-closing:translate-y-full data-closing:duration-300 data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-500 backdrop:ease-sheet starting:open:backdrop:bg-transparent data-closing:backdrop:duration-300 data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-line-2 px-4 py-3">

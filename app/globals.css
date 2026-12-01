@@ -9,6 +9,10 @@
   --font-display--font-variation-settings: "wdth" 75;
   /* Page content cap, used as max-w-8xl. */
   --container-8xl: 1560px;
+  /* Sheets rising into view (ease-sheet): a gentle start that glides to a long,
+     soft stop, like a native bottom sheet, rather than ease-out's full-speed
+     launch. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Theme colours, as utilities (bg-surface, text-muted, border-line, …). Each
      resolves to the variable below, so light mode only swaps the variables. */
@@ -617,37 +621,52 @@
 ::view-transition-image-pair(.morph) {
   animation-name: via-blur;
 }
+/* The pair's two snapshots are different blocks of text (a hill's card on a
+   region page, its elevation diagram on the hill's page), so by default, fading
+   at once, they show through each other mid-move. Instead the old one is gone
+   before the new one shows. Both last the group's 450ms. */
+::view-transition-old(.morph) {
+  animation: 450ms ease-in both vt-morph-out;
+}
+::view-transition-new(.morph) {
+  animation: 450ms ease-out both vt-morph-in;
+}
 
-::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
-  animation:
-    150ms ease-in both vt-fade reverse,
-    400ms ease-in-out both vt-slide reverse;
+/* Forward and back are two moves in turn: the current page slides off and
+   fades, picking up speed as it goes, then the next one glides in from the
+   other side and settles. The next page waits until the current one has gone,
+   so their text never overlaps. --slide-offset is where each one leaves to or
+   comes from: left going forward, right coming back. */
+:root {
+  --page-exit: 220ms;
 }
-::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    210ms ease-out 150ms both vt-fade,
-    400ms ease-in-out both vt-slide;
-}
+::view-transition-old(.nav-forward),
 ::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
   animation:
-    150ms ease-in both vt-fade reverse,
-    400ms ease-in-out both vt-slide reverse;
+    var(--page-exit) cubic-bezier(0.4, 0, 1, 1) both vt-fade-out,
+    var(--page-exit) cubic-bezier(0.4, 0, 1, 1) both vt-slide-out;
 }
+::view-transition-new(.nav-forward),
 ::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
   animation:
-    210ms ease-out 150ms both vt-fade,
-    400ms ease-in-out both vt-slide;
+    260ms ease-out var(--page-exit) both vt-fade,
+    420ms var(--ease-sheet) var(--page-exit) both vt-slide;
+}
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-back) {
+  --slide-offset: -80px;
+}
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back) {
+  --slide-offset: 80px;
 }
 
 ::view-transition-old(.nav-fade) {
   animation: 120ms ease-in both vt-fade reverse;
 }
+/* Waits for the old page to finish fading, so their text never overlaps. */
 ::view-transition-new(.nav-fade) {
-  animation: 180ms ease-out 60ms both vt-fade;
+  animation: 180ms ease-out 120ms both vt-fade;
 }
 
 /* People who ask for less motion get instant page changes: no slides, fades or
@@ -682,6 +701,20 @@
   animation: none;
 }
 
+/* The footer is in the layout, outside the pages' transitions, so it would be
+   part of the browser's whole-page crossfade, still fading out as the new page
+   fades in over it. Named, it goes at once instead and comes back after the
+   page's exit, wherever the new page puts it. */
+::view-transition-group(site-footer) {
+  animation: none;
+}
+::view-transition-old(site-footer) {
+  display: none;
+}
+::view-transition-new(site-footer) {
+  animation: 260ms ease-out var(--page-exit) both vt-fade;
+}
+
 @keyframes via-blur {
   30% {
     filter: blur(3px);
@@ -695,6 +728,29 @@
   to {
     filter: blur(0);
     opacity: 1;
+  }
+}
+@keyframes vt-morph-out {
+  40%,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-morph-in {
+  from,
+  45% {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    filter: blur(3px);
+    opacity: 0;
+  }
+}
+@keyframes vt-slide-out {
+  to {
+    translate: var(--slide-offset);
   }
 }
 @keyframes vt-slide {

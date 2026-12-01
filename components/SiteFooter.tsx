@@ -16,7 +16,12 @@ export const SUPPORT_URL = "https://buy.stripe.com/cNi6oAaPp6fc8KRcNy6wE01";
 // page keeps its own data-source credits above this.
 export default function SiteFooter() {
   return (
-    <footer className="relative px-4 text-xs text-faint md:px-10">
+    // Named so it leaves with the page on navigation instead of crossfading
+    // with the next one (globals.css).
+    <footer
+      style={{ viewTransitionName: "site-footer" }}
+      className="relative px-4 text-xs text-faint md:px-10"
+    >
       <div className="mx-auto flex max-w-8xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line py-5">
         <p>
           {SITE_NAME} · Made by{" "}
