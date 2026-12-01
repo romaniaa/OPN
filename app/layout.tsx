@@ -53,6 +53,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${archivo.variable} ${plexMono.variable} h-full antialiased`}
       // The theme script sets data-theme before React hydrates.
       suppressHydrationWarning
+      // Page changes slide the whole screen (the root snapshot; globals.css).
+      // React drops the root from a transition its own <ViewTransition>s cover,
+      // by setting this to none, unless it's already set inline, so it's set
+      // here to the browser's own default.
+      style={{ viewTransitionName: "root" }}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
