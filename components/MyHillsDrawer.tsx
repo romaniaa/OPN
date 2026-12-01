@@ -276,7 +276,7 @@ export default function MyHillsDrawer() {
       ref={drawer}
       aria-label={label}
       onClick={onClick}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md border-0 border-l border-line-2 bg-sunken p-0 text-ink shadow-2xl transition-[translate] duration-300 ease-out starting:open:translate-x-full data-closing:translate-x-full data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-300 starting:open:backdrop:bg-transparent data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md border-0 border-l border-line-2 bg-sunken p-0 text-ink shadow-2xl transition-[translate] duration-300 ease-out data-entering:translate-x-full data-closing:translate-x-full data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-300 data-entering:backdrop:bg-transparent data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
     >
       {drawn && <DrawerContents close={close} />}
     </dialog>

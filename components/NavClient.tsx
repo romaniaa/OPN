@@ -389,7 +389,7 @@ export default function NavClient({ status }: { status: NavStatus | null }) {
         aria-label="Site menu"
         tabIndex={-1}
         onClick={onDrawerClick}
-        className="fixed inset-x-0 outline-none top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-2xl border-0 border-t border-line-2 bg-sunken p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl transition-[translate] duration-500 ease-sheet starting:open:translate-y-full data-closing:translate-y-full data-closing:duration-300 data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-500 backdrop:ease-sheet starting:open:backdrop:bg-transparent data-closing:backdrop:duration-300 data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
+        className="fixed inset-x-0 outline-none top-auto bottom-0 m-0 h-[88dvh] max-h-none w-full max-w-none rounded-t-2xl border-0 border-t border-line-2 bg-sunken p-0 pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl transition-[translate] duration-500 ease-sheet data-entering:translate-y-full data-closing:translate-y-full data-closing:duration-300 data-closing:ease-in backdrop:bg-black/50 backdrop:transition-[background-color] backdrop:duration-500 backdrop:ease-sheet data-entering:backdrop:bg-transparent data-closing:backdrop:duration-300 data-closing:backdrop:bg-transparent motion-reduce:transition-none motion-reduce:backdrop:transition-none"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-line-2 px-4 py-3">
