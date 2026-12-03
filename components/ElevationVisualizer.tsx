@@ -364,7 +364,7 @@ export default function ElevationVisualizer({
     <Card
       accent={config.color}
       plate={false}
-      className={`h-fit lg:sticky lg:top-4 ${more ? "flex flex-col" : ""}`}
+      className={`h-full ${more ? "flex flex-col" : ""}`}
     >
       <PlaceCardHeader
         place={{ kind: "hill", id: config.id, color: config.color }}
