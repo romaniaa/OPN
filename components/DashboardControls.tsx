@@ -79,8 +79,8 @@ export default function DashboardControls() {
         <span className="text-xs text-faint">
           {hydrated &&
             (chosen || shared
-              ? `${ids.length} picked · Saved on this device, so they'll be here next time.`
-              : "These are the North Shore hills. Pick yours and they'll stick.")}
+              ? `${ids.length} picked${shared ? "" : " · Saved on this device"}`
+              : "Showing the North Shore by default.")}
         </span>
       </div>
 

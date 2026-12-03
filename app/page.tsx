@@ -5,7 +5,7 @@ import Headline from "@/components/Headline";
 import MyHillsCards, { type CardData } from "@/components/MyHillsCards";
 import { JsonLd, PAGE_TITLE, Page, PageFooter, PageHeader } from "@/components/Page";
 import PillLink from "@/components/PillLink";
-import { AvalancheCanada, OpenMeteo, SectionLabel } from "@/components/Ui";
+import { AvalancheCanada, Eyebrow, OpenMeteo, SectionLabel } from "@/components/Ui";
 import { REGIONS } from "@/config/regions";
 import { DASHBOARD_CSS, INLINE_SCRIPT } from "@/lib/Dashboard";
 import { PLACES } from "@/lib/Place";
@@ -61,30 +61,30 @@ export default async function Home() {
           <script dangerouslySetInnerHTML={{ __html: INLINE_SCRIPT }} />
           <style>{DASHBOARD_CSS}</style>
 
-          {/* Eyebrow, a headline (a different one each visit), then one line
-              in full colour and the rest muted: the point first, the detail
-              after. */}
-          <PageHeader eyebrow="freezing level · temperature · snow depth · avalanche danger">
-            <Headline className={`mt-3 max-w-5xl ${PAGE_TITLE}`} />
+          {/* The eyebrow is the h1, since it says what the site is and matches
+              the page's title. The headline (a different one each visit) is an h2
+              that keeps the look of a page title (h2s are in capitals by default). */}
+          <PageHeader>
+            <Eyebrow as="h1">{HOME_TITLE}</Eyebrow>
+            <Headline className={`mt-3 max-w-5xl tracking-normal normal-case ${PAGE_TITLE}`} />
             <p className="mt-4 max-w-2xl leading-relaxed text-ink md:text-lg">
-              Your hills on one page: the snow line, how cold it is at each lift, snow depth
-              and avalanche danger.{" "}
+              Scope out conditions for your favourite mountains in one shareable dashboard.{" "}
               <span className="text-muted">
-                Pick the ones you ride and they&apos;ll be here when you come back. No
-                account needed.
+                Temps, wind, precipitation, freezing level, snow depth, avalanche danger
+                and forecasts. Gnarly.
               </span>
             </p>
             <DashboardControls />
           </PageHeader>
 
           <p className="dash-empty border border-dashed border-line-2 p-6 text-ink-2">
-            <span className="text-ink">Nothing here yet!</span> Hit{" "}
+            <span className="text-ink">No hills picked.</span> Hit{" "}
             <span className="whitespace-nowrap text-ink">Pick your hills</span> above, or{" "}
             <span className="whitespace-nowrap text-ink">+ Add to My hills</span> on{" "}
             <PageLink href="/hills" className="underline hover:text-ink">
               All hills
             </PageLink>{" "}
-            or any hill&apos;s page. They&apos;ll be waiting for you next time.
+            or any hill&apos;s page.
           </p>
 
           {/* The same rain-and-snow-line cards as the region pages, each linking
@@ -104,9 +104,6 @@ export default async function Home() {
               Explore
             </span>
           </SectionLabel>
-          {/* Its own block rather than the label's note, so the page's spacing
-              sits between the rule, this line and the links. */}
-          <p className="text-muted">More Hills and Zones to keep track of.</p>
           <ul className="flex flex-wrap gap-2">
             {REGIONS.map((r) => (
               <li key={r.id}>
@@ -123,9 +120,8 @@ export default async function Home() {
           </ul>
 
           <PageFooter className="pt-6">
-            Heads up: the weather here is a computer model&apos;s best guess, not a reading
-            from the hill. Avalanche danger comes from <AvalancheCanada />, and weather data
-            from <OpenMeteo />.
+            Weather is model estimates, not station readings. Avalanche danger from{" "}
+            <AvalancheCanada />. Weather data by <OpenMeteo />.
           </PageFooter>
         </div>
       </Page>
