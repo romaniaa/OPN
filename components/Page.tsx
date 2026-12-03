@@ -3,8 +3,7 @@ import { PageTransition } from "@/components/Transitions";
 import { Eyebrow } from "@/components/Ui";
 import { jsonLd } from "@/lib/Site";
 
-// The classes of every page's title, for the one heading drawn elsewhere
-// (the home page's Headline).
+// The classes of every page's title, for headings drawn outside PageHeader.
 export const PAGE_TITLE = "text-4xl font-extrabold sm:text-5xl md:text-6xl";
 
 // Every page's frame: the content column, sliding in and out on navigation.

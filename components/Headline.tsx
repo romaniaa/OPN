@@ -3,8 +3,10 @@
 import { useSyncExternalStore } from "react";
 
 // The home page's headline, a different one on each visit, as [before,
-// highlight, after]: the highlight is drawn in snow blue.
+// highlight, after]: the highlight is drawn in snow blue. It's an h2, so the
+// page's h1 (the eyebrow above it) stays the same for search engines.
 export const HEADLINES: [string, string, string][] = [
+  ["How's the ", "snow", "?"],
   ["", "Know", " before you go."],
   ["The ", "details", " you want."],
   ["Compare your ", "favourite ", "hills."],
@@ -39,13 +41,13 @@ export default function Headline({ className = "" }: { className?: string }) {
   const [before, highlight, after] = HEADLINES[i];
   return (
     <>
-      <h1 id="headline" className={className}>
+      <h2 id="headline" className={className}>
         <span suppressHydrationWarning>{before}</span>
         <span className="text-frost" suppressHydrationWarning>
           {highlight}
         </span>
         <span suppressHydrationWarning>{after}</span>
-      </h1>
+      </h2>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
     </>
   );

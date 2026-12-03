@@ -43,7 +43,7 @@ export const REGIONS: RegionConfig[] = [
     description:
       "Rain or snow, freezing level, temperature and snow depth right now at Cypress, Grouse, Seymour, Whistler Blackcomb, Sasquatch, Manning Park and Mt. Baker, plus avalanche danger for the Coast backcountry from Strachan and Diamond Head to the Sunshine Coast. Updated hourly.",
     intro:
-      "The ski hills within a few hours of Vancouver, from the North Shore up the Sea to Sky to Whistler, out the Fraser Valley to Sasquatch and Manning, and across the border at Mt. Baker, with backcountry from Strachan and Garibaldi's Diamond Head to Tetrahedron and the Knuckleheads on the Sunshine Coast. On the Coast the rain-or-snow line decides the day.",
+      "The ski hills within a few hours of Vancouver, from the North Shore up the Sea to Sky to Whistler, out the Fraser Valley to Sasquatch and Manning, and across the border at Mt. Baker, with backcountry from Strachan and Garibaldi's Diamond Head to Tetrahedron and the Knuckleheads on the Sunshine Coast.",
   },
   {
     id: "vancouver-island",

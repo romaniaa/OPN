@@ -175,8 +175,8 @@ function Intro({
     <p className="mt-5 max-w-2xl leading-relaxed text-ink md:text-lg">
       {[now, depth].filter(Boolean).join(" ")}{" "}
       <span className="text-muted">
-        Scroll on for {cams ? "the webcams, " : ""}what&apos;s falling at each lift and
-        the 7-day forecast for this {config.locality} ski area. Fresh every hour.
+        {cams ? "Webcams, lift conditions" : "Lift conditions"} and 7-day forecast below.
+        Updated hourly.
       </span>
     </p>
   );
@@ -272,7 +272,7 @@ async function MountainContent({ config }: { config: MountainConfig }) {
 
       {webcams && (
         <>
-          <SectionLabel note="See it for yourself, live from the hill.">Webcams</SectionLabel>
+          <SectionLabel>Webcams</SectionLabel>
           <WebcamGallery name={config.name} webcams={webcams} />
         </>
       )}
@@ -310,9 +310,7 @@ async function MountainContent({ config }: { config: MountainConfig }) {
         <Unavailable title="Forecast" />
       )}
 
-      <SectionLabel note="Where 0° sits on the mountain, and where it's heading.">
-        Freezing level
-      </SectionLabel>
+      <SectionLabel>Freezing level</SectionLabel>
       {freezing ? (
         <SharedTransition name="freezing">
           <FreezingChart
@@ -324,7 +322,7 @@ async function MountainContent({ config }: { config: MountainConfig }) {
         <Unavailable title="Freezing level" />
       )}
 
-      <SectionLabel note="How cold it is at each lift, and how hard it's blowing up top.">
+      <SectionLabel note="Temperature by lift, wind at the top.">
         Temperature and wind
       </SectionLabel>
       {stations && topStation ? (
@@ -342,8 +340,8 @@ async function MountainContent({ config }: { config: MountainConfig }) {
       )}
 
       <PageFooter className="pt-10">
-        Heads up: these are computer-model estimates, not readings from the hill. The snow
-        line is our guess at 150 m below the freezing level. Weather data by <OpenMeteo />.
+        Weather is model estimates, not station readings. Snow line is estimated at 150 m
+        below the freezing level. Weather data by <OpenMeteo />.
       </PageFooter>
     </Page>
   );

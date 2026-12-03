@@ -69,10 +69,17 @@ export function SectionLabel({
   );
 }
 
-// The small label above a page title: where you are, in a few words.
-export function Eyebrow({ children }: { children: ReactNode }) {
+// The small label above a page title: where you are, in a few words. The home
+// page's is its h1; it looks the same either way.
+export function Eyebrow({
+  children,
+  as: Tag = "p",
+}: {
+  children: ReactNode;
+  as?: "p" | "h1";
+}) {
   return (
-    <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">{children}</p>
+    <Tag className="font-mono text-xs uppercase tracking-[0.14em] text-muted">{children}</Tag>
   );
 }
 
