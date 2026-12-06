@@ -67,6 +67,7 @@ If a URL returns 404 with "Unknown hill", fix the id. If every URL returns 404, 
 Read every image and check that:
 
 - it rendered
+- it's 1080 × 1350, Instagram's 4:5 portrait size: `sips -g pixelWidth -g pixelHeight <file>`
 - the cover shows the right day and the expected hills
 - each slide is the right hill
 
