@@ -44,6 +44,9 @@ export const mountainDescription = (m: MountainConfig) =>
 export const jsonLd = (data: object) =>
   JSON.stringify(data).replace(/</g, "\\u003c");
 
+// A share image's alt text.
+export const ogAlt = (title: string) => `${title} · ${SITE_NAME}`;
+
 // A page's title, description, canonical URL and social preview. The title runs
 // through the layout's template ("… | OpenPeaks"); the preview spells it out,
 // since a page's openGraph replaces the layout's.
@@ -51,16 +54,26 @@ export function pageMetadata({
   title,
   description,
   path,
+  image,
 }: {
   title: string;
   description: string;
   path: string; // e.g. "/hills"
+  // The share image, when the page has its own (lib/ShareImage.ts). Without one,
+  // the nearest opengraph-image above the page is used.
+  image?: { url: string; width: number; height: number; alt: string };
 }): Metadata {
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { ...OPEN_GRAPH, title: `${title} | ${SITE_NAME}`, description, url: path },
+    openGraph: {
+      ...OPEN_GRAPH,
+      title: `${title} | ${SITE_NAME}`,
+      description,
+      url: path,
+      ...(image && { images: [image] }),
+    },
   };
 }
 

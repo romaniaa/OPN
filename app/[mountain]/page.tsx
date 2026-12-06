@@ -28,12 +28,14 @@ import {
   breadcrumbs,
   mountainDescription,
   mountainTitle,
+  ogAlt,
   pageMetadata,
 } from "@/lib/Site";
 import { REPORT_PAGES } from "@/lib/SnowReaders";
 import { snowAlert } from "@/lib/SnowAlert";
 import { hillSnow, snowFromStation, type SnowNow } from "@/lib/SnowNow";
 import { getSnowReport, type SnowReport } from "@/lib/SnowReport";
+import { shareImage } from "@/lib/ShareImage";
 import { getHillSnowStation } from "@/lib/Stations";
 import { getMountainWeather } from "@/lib/Weather";
 
@@ -54,6 +56,7 @@ export async function generateMetadata({
     title: mountainTitle(m),
     description: mountainDescription(m),
     path: `/${m.id}`,
+    image: await shareImage(m.id, ogAlt(`${m.fullName} conditions`)),
   });
 }
 

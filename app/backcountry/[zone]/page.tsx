@@ -21,11 +21,12 @@ import { getDailyForecast, getFreezingSeries } from "@/lib/Forecast";
 import { compass, fmt, precipRate, round1 } from "@/lib/Format";
 import { tempAt, windAloft } from "@/lib/Model";
 import { settle } from "@/lib/Settle";
-import { pageMetadata } from "@/lib/Site";
+import { ogAlt, pageMetadata } from "@/lib/Site";
 import { snowAlert } from "@/lib/SnowAlert";
 import { zoneSnow } from "@/lib/SnowNow";
 import { getZoneStations } from "@/lib/Stations";
 import { getCurrentConditions, type HillNow } from "@/lib/Weather";
+import { shareImage } from "@/lib/ShareImage";
 
 export function generateStaticParams() {
   return ZONES.map((z) => ({ zone: z.id }));
@@ -43,7 +44,12 @@ export async function generateMetadata({
   const { zone } = await params;
   const z = ZONES.find((x) => x.id === zone);
   if (!z) return {};
-  return pageMetadata({ title: title(z), description: description(z), path: `/backcountry/${z.id}` });
+  return pageMetadata({
+    title: title(z),
+    description: description(z),
+    path: `/backcountry/${z.id}`,
+    image: await shareImage(z.id, ogAlt(`${z.fullName} avalanche danger`)),
+  });
 }
 
 // Navigations into this page wait for it rather than showing a loading skeleton
