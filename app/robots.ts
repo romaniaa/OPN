@@ -10,7 +10,8 @@ export default function robots(): MetadataRoute.Robots {
   return isPreview
     ? { rules: { userAgent: "*", disallow: "/" } }
     : {
-        rules: { userAgent: "*", allow: "/" },
+        // The Instagram cards (app/social) are made for posts, not search.
+        rules: { userAgent: "*", allow: "/", disallow: "/social/" },
         sitemap: `${SITE_URL}/sitemap.xml`,
       };
 }

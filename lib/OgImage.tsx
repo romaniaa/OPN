@@ -23,7 +23,8 @@ const W = 1200;
 const PAD = 72;
 
 // The dark theme's colours (app/globals.css), since the images have no CSS.
-const C = {
+// Shared with the Instagram cards (lib/SocialImage.tsx), as are the fonts.
+export const C = {
   bg: "#0a0d10",
   ink: "#e6edf3",
   ink2: "#c9d3dd",
@@ -34,7 +35,7 @@ const C = {
   rain: "#4f8bff",
 };
 
-const PRECIP_COLOUR = { snow: "frost", mixed: "wet", rain: "rain" } as const;
+export const PRECIP_COLOUR = { snow: "frost", mixed: "wet", rain: "rain" } as const;
 
 // Ridge outline as a filled SVG path, scaled so every hill shares one
 // elevation axis and their heights compare honestly.
@@ -87,7 +88,7 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
 // renderer takes neither variable fonts nor woff2. Titles use the condensed cut
 // the page headings use. Read once per server process.
 let fonts: Promise<NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]> | undefined;
-function loadFonts() {
+export function loadFonts() {
   const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
   fonts ??= Promise.all([
     font("Archivo-Regular.ttf"),
