@@ -28,7 +28,7 @@ Base URL: `https://openpeaks.ca/social/rain-or-snow`
 
 Add `&day=1` to each URL for tomorrow.
 
-Save the cards into `~/Desktop/OpenPeaks Instagram/<YYYY-MM-DD>/`, where the date is the day the cards are for (today, or tomorrow with `day=1`). For a custom card, add a short slug to the folder name, e.g. `2026-12-12-weekend-picks`. If the folder already exists, overwrite only the files you're making now.
+Save the cards into `~/Repositories/OpenPeaks/Instagram/Posts/<YYYY-MM-DD>/` (create it with `mkdir -p`), where the date is the day the cards are for (today, or tomorrow with `day=1`). For a custom card, add a short slug to the folder name, e.g. `2026-12-12-weekend-picks`. If the folder already exists, overwrite only the files you're making now.
 
 Name the files in carousel order: `01-cover.png`, `02-coast.png`, `03-vancouver-island.png`, … For a custom card, use `01-<slug>.png`, `02-<slug>.png`.
 
