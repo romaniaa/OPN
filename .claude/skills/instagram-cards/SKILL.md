@@ -53,7 +53,7 @@ For a region or a list of hills:
 2. Fetch the cover.
 3. Fetch each hill's slide in that order.
 
-Save each carousel to `~/Repositories/OpenPeaks/Instagram/Posts/<date>/<name>/`, creating it with `mkdir -p`. `<name>` is the region id, `overview`, or a short slug for a list of hills (e.g. `weekend-picks`). Number the files in posting order:
+Save each carousel to `~/My Work/OpenPeaks/Instagram/Posts/<date>/<name>/`, creating it with `mkdir -p`. The path has a space, so quote it in commands: `"$HOME/My Work/OpenPeaks/Instagram/Posts/…"`. `<name>` is the region id, `overview`, or a short slug for a list of hills (e.g. `weekend-picks`). Number the files in posting order:
 
 - `01-<name>.png` for the cover
 - `02-<hill-id>.png`, `03-<hill-id>.png`, … for the hill slides
