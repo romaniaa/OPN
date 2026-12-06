@@ -2,8 +2,9 @@ import type { NextRequest } from "next/server";
 import { MOUNTAINS } from "@/config/mountains";
 import { REGIONS } from "@/config/regions";
 import { getDailyForecast } from "@/lib/Forecast";
-import { ROWS_PER_CARD, coverCard, hillsCard, rank, type HillDay } from "@/lib/SocialImage";
+import { ROWS_PER_CARD, coverCard, hillSlide, hillsCard, rank, type HillDay } from "@/lib/SocialImage";
 import { getSnowNow } from "@/lib/SnowNow";
+import { getCurrentConditions } from "@/lib/Weather";
 
 // The daily "Rain or snow?" Instagram cards (lib/SocialImage.tsx), made on
 // request for a post (.claude/skills/instagram-cards):
@@ -11,6 +12,8 @@ import { getSnowNow } from "@/lib/SnowNow";
 //   ?region=coast              one region's hills, snowiest first
 //   ?hills=whistler,cypress    any hills, snowiest first; &title= names the card,
 //                              &page=2 for hills 9–16
+//   …&list                     the same hills, in the same order, as JSON ids
+//   ?hill=whistler             one hill's slide: its card from the region pages
 //   &day=1                     tomorrow instead of today
 // Reads the same cached forecasts as the pages, so it costs no API calls.
 
@@ -27,11 +30,32 @@ async function hillDays(ids: string[], dayIndex: number): Promise<HillDay[]> {
   return out.filter((h) => h != null);
 }
 
-const notFound = (msg: string) => new Response(msg, { status: 404 });
+// Made for posts, not search (robots.txt also keeps crawlers out of /social).
+const NOINDEX = { "X-Robots-Tag": "noindex, nofollow" };
+const notFound = (msg: string) => new Response(msg, { status: 404, headers: NOINDEX });
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const dayIndex = q.get("day") === "1" ? 1 : 0;
+
+  const hillId = q.get("hill");
+  if (hillId) {
+    const m = MOUNTAINS.find((x) => x.id === hillId);
+    if (!m) return notFound(`Unknown hill: ${hillId}`);
+    const [now, snow, daily] = await Promise.all([
+      getCurrentConditions(),
+      getSnowNow().catch(() => ({}) as Awaited<ReturnType<typeof getSnowNow>>),
+      getDailyForecast(m.id).catch(() => null),
+    ]);
+    if (!now[m.id]) return notFound("No weather");
+    return hillSlide({
+      m,
+      now: now[m.id],
+      snow: snow[m.id],
+      day: daily?.days[dayIndex],
+      dayName: dayIndex ? "Tomorrow" : "Today",
+    });
+  }
 
   if (q.has("cover")) {
     const regions = await Promise.all(
@@ -53,8 +77,15 @@ export async function GET(req: NextRequest) {
   if (unknown.length) return notFound(`Unknown hills: ${unknown.join(", ")}`);
   if (ids.length === 0) return notFound("Give ?cover, ?region= or ?hills=");
 
+  const ranked = rank(await hillDays(ids, dayIndex));
+  if (q.has("list")) {
+    return Response.json(
+      { date: ranked[0]?.day.date ?? null, hills: ranked.map((h) => h.m.id) },
+      { headers: { ...NOINDEX, "Cache-Control": "public, s-maxage=600" } }
+    );
+  }
   const page = Math.max(1, Number(q.get("page")) || 1);
-  const hills = rank(await hillDays(ids, dayIndex)).slice((page - 1) * ROWS_PER_CARD, page * ROWS_PER_CARD);
+  const hills = ranked.slice((page - 1) * ROWS_PER_CARD, page * ROWS_PER_CARD);
   if (hills.length === 0) return notFound("No hills on this page");
   const title = region?.name ?? q.get("title")?.slice(0, 40) ?? "Selected hills";
   return hillsCard(title, hills, hills[0].day.date);

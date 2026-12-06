@@ -84,20 +84,27 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// The site's typeface, Archivo: static cuts in assets/fonts (OFL), since the
-// renderer takes neither variable fonts nor woff2. Titles use the condensed cut
-// the page headings use. Read once per server process.
+// The site's typefaces, Archivo and IBM Plex Mono: static cuts in assets/fonts
+// (OFL), since the renderer takes neither variable fonts nor woff2. Titles use the
+// condensed cut the page headings use. Read once per server process.
 let fonts: Promise<NonNullable<ConstructorParameters<typeof ImageResponse>[1]>["fonts"]> | undefined;
 export function loadFonts() {
   const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
   fonts ??= Promise.all([
     font("Archivo-Regular.ttf"),
     font("Archivo-SemiBold.ttf"),
+    font("Archivo-Condensed-SemiBold.ttf"),
+    font("Archivo-Condensed-Bold.ttf"),
     font("Archivo-Condensed-ExtraBold.ttf"),
-  ]).then(([regular, semibold, condensed]) => [
+    font("IBMPlexMono-Regular.ttf"),
+  ]).then(([regular, semibold, condensed600, condensed700, condensed800, mono]) => [
     { name: "Archivo", data: regular, weight: 400, style: "normal" },
     { name: "Archivo", data: semibold, weight: 600, style: "normal" },
-    { name: "Archivo Condensed", data: condensed, weight: 800, style: "normal" },
+    { name: "Archivo Condensed", data: condensed600, weight: 600, style: "normal" },
+    { name: "Archivo Condensed", data: condensed700, weight: 700, style: "normal" },
+    { name: "Archivo Condensed", data: condensed800, weight: 800, style: "normal" },
+    // The site's instrument face for readings and labels.
+    { name: "IBM Plex Mono", data: mono, weight: 400, style: "normal" },
   ]);
   return fonts;
 }

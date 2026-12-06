@@ -8,10 +8,10 @@ import {
   TREE_ASPECT,
   TREE_ID,
   TREE_VIEWBOX,
+  contours,
+  placeTrees,
   polylinePath,
-  roundCorners,
-  seeded,
-  yAt,
+  rounded,
 } from "@/lib/Sketch";
 import type { SnowAlert } from "@/lib/SnowAlert";
 import type { SnowNow } from "@/lib/SnowNow";
@@ -26,75 +26,6 @@ import {
   type Sky,
 } from "@/lib/Conditions";
 import { fmt, precipRate } from "@/lib/Format";
-
-// How far back from each corner the ridge lines start to round, in % of the
-// diagram.
-const CORNER = 4;
-
-// A profile ([x %, elevation m]) as a rounded line in the diagram: [x %, height %
-// from the bottom].
-const rounded = (pts: [number, number][], pct: (m: number) => number) =>
-  roundCorners(
-    pts.map(([x, e]): [number, number] => [x, pct(e)]),
-    CORNER
-  );
-
-// Contour lines below the ridge, like a topo map's: each its own line rather
-// than a copy of the ridge. Further down they spread wider around the peak and
-// smooth out, and each wanders on its own slow undulation, so neighbours bunch
-// and spread apart. Every line stays a little below the one above it (and the
-// ridge), so they never cross. Seeded per hill, so they're the same on every
-// render. Heights are % from the bottom; x is % across.
-const CONTOURS = 5;
-const STEP = 1; // sample every 1% across
-
-function contours(key: string, ridge: [number, number][]): [number, number][][] {
-  const rand = seeded(`${key}-contours`);
-  const xs = Array.from({ length: 100 / STEP + 1 }, (_, i) => i * STEP);
-  const top = xs.map((x) => yAt(ridge, x));
-  const high = Math.max(...top);
-  const low = Math.min(...top);
-  const peak = xs[top.indexOf(high)];
-  const gap = Math.max(4, (high - low) / 6); // average spacing between lines
-
-  const lines: number[][] = [];
-  let above = top;
-  let drop = 0;
-  for (let k = 1; k <= CONTOURS; k++) {
-    drop += gap * (0.75 + rand() * 0.5);
-    // Spread out from the peak: sample the ridge closer in than x.
-    const spread = 1 + 0.07 * k;
-    const wide = xs.map((x) => yAt(ridge, peak + (x - peak) / spread));
-    // Smooth more the further down: a moving average over a wider window.
-    const w = 1 + 2 * k;
-    const smooth = wide.map((_, i) => {
-      let sum = 0;
-      let n = 0;
-      for (let j = Math.max(0, i - w); j <= Math.min(wide.length - 1, i + w); j++) {
-        sum += wide[j];
-        n++;
-      }
-      return sum / n;
-    });
-    // Its own slow wander: two waves with random length and phase.
-    const waves = [0, 1].map((n) => ({
-      amp: gap * (n ? 0.1 : 0.22),
-      len: n ? 18 + rand() * 14 : 45 + rand() * 40,
-      phase: rand() * Math.PI * 2,
-    }));
-    const line = smooth.map((h, i) => {
-      const wander = waves.reduce(
-        (sum, v) => sum + v.amp * Math.sin((xs[i] / v.len) * Math.PI * 2 + v.phase),
-        0
-      );
-      // Never closer than about a third of a gap to the line above.
-      return Math.min(h - drop + wander, above[i] - gap * 0.35);
-    });
-    lines.push(line);
-    above = line;
-  }
-  return lines.map((line) => line.map((h, i): [number, number] => [xs[i], h]));
-}
 
 // Simple line-art ridge. Heights match the real elevations, so the peaks sit at
 // the right level; corners are rounded a little. Behind it a fainter ridge for
@@ -156,50 +87,6 @@ function Ridge({
       {contours(id, ridge).map((pts, k) => faint(line(pts), 0.2 - k * 0.03, `contour-${k}`))}
     </svg>
   );
-}
-
-interface Tree {
-  x: number; // % from the left
-  y: number; // % from the bottom, where the trunk meets the ground
-  size: number; // px tall
-  opacity: number;
-}
-
-// Upper bounds per card; fewer may fit once the spacing check skips crowded spots.
-const RIDGE_TREES = 5;
-const SLOPE_TREES = 8;
-
-// Trees on the ridge line, plus a scatter down the slope below it. Lower trees
-// are nearer the viewer, so they're drawn larger and stronger. Trees too close
-// to one already placed are skipped so the scatter doesn't clump.
-function placeTrees(key: string, ridge: [number, number][]): Tree[] {
-  const rand = seeded(key);
-  const trees: Tree[] = [];
-  const clear = (x: number, y: number) =>
-    trees.every((t) => Math.abs(t.x - x) > 5 || Math.abs(t.y - y) > 8);
-
-  // Along the ridge, keeping clear of the elevation ticks on the left edge.
-  for (let i = 0; i < 40 && trees.length < RIDGE_TREES; i++) {
-    const x = 6 + rand() * 91;
-    const y = yAt(ridge, x);
-    if (clear(x, y)) trees.push({ x, y, size: 11 + rand() * 3, opacity: 0.8 });
-  }
-
-  // Down the slope: depth runs from just under the ridge (0) to the foot of the card (1).
-  const ridgeCount = trees.length;
-  for (let i = 0; i < 200 && trees.length < ridgeCount + SLOPE_TREES; i++) {
-    const x = 6 + rand() * 91;
-    const depth = 0.12 + rand() * 0.8;
-    const y = yAt(ridge, x) * (1 - depth);
-    if (y < 3 || !clear(x, y)) continue;
-    trees.push({
-      x,
-      y,
-      size: 11 + depth * 8 + rand() * 2,
-      opacity: 0.45 + depth * 0.4,
-    });
-  }
-  return trees;
 }
 
 // Drawn as its own small SVG so it keeps its shape while the ridge beneath it

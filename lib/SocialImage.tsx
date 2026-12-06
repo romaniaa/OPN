@@ -2,19 +2,35 @@ import { ImageResponse } from "next/og";
 import type { ReactElement, ReactNode } from "react";
 import { LogoArt } from "@/components/LogoArt";
 import type { MountainConfig } from "@/config/mountains";
-import { CONDITION } from "@/lib/Conditions";
+import { mountainIconPaths } from "@/components/MountainIcon";
+import {
+  CONDITION,
+  SNOW_LINE_OFFSET,
+  conditionAt,
+  extremes,
+  verdict,
+  vertical,
+  type Condition,
+  type Sky,
+} from "@/lib/Conditions";
 import type { DayForecast } from "@/lib/Daily";
 import { fmt } from "@/lib/Format";
 import { C, loadFonts } from "@/lib/OgImage";
+import type { HillNow } from "@/lib/PlaceWeather";
+import { tempAt } from "@/lib/Profile";
+import { TREE_ASPECT, TREE_PATH, TREE_VIEWBOX, contours, placeTrees, polylinePath, rounded } from "@/lib/Sketch";
 import type { SnowNow } from "@/lib/SnowNow";
 
-// Instagram cards for the daily "Rain or snow?" post: a cover with every
-// region at a glance, then one card per region (or any list of hills) ranking
-// the hills from snowiest to warmest. Built from each hill's daily forecast, the
-// same one as the forecast card on its page. Served by app/social/rain-or-snow.
+// Instagram cards for the daily "Rain or snow?" post, served by
+// app/social/rain-or-snow:
+// - a cover with every region at a glance;
+// - a region's (or any list's) cover, ranking its hills from snowiest to warmest
+//   by their daily forecast (the forecast card on each hill's page);
+// - a slide per hill: the hill's card from the region pages (its conditions now,
+//   over the elevation diagram), with the day's forecast under it.
 
 export const CARD_SIZE = { width: 1080, height: 1350 }; // Instagram's 4:5 portrait
-const PAD = 64;
+const PAD = 72;
 
 // Most hills one card holds; longer lists go over several cards.
 export const ROWS_PER_CARD = 8;
@@ -63,7 +79,17 @@ export const dayLabel = (date: string) =>
     day: "numeric",
   });
 
-function Card({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+function Card({
+  title,
+  subtitle,
+  children,
+  titleSize = 104,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  titleSize?: number;
+}) {
   return (
     <div
       style={{
@@ -78,7 +104,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle: string; 
       }}
     >
       <LogoArt color="white" height={44} />
-      <div style={{ fontFamily: "Archivo Condensed", fontSize: 104, fontWeight: 800, marginTop: 24, lineHeight: 1 }}>
+      <div style={{ fontFamily: "Archivo Condensed", fontSize: titleSize, fontWeight: 800, marginTop: 24, lineHeight: 1 }}>
         {title}
       </div>
       <div style={{ fontSize: 38, color: C.ink2, marginTop: 14 }}>{subtitle}</div>
@@ -90,8 +116,9 @@ function Card({ title, subtitle, children }: { title: string; subtitle: string; 
   );
 }
 
-// `big` for short lists, so a card of a few hills isn't mostly empty.
-function Row({ h, big }: { h: HillDay; big: boolean }) {
+// `big` for short lists, so a card of a few hills isn't mostly empty. `pad` is
+// the space above and below each row, spread to fill the card.
+function Row({ h, big, pad }: { h: HillDay; big: boolean; pad: number }) {
   const v = dayVerdict(h);
   const { day } = h;
   // The model floors the freezing level at sea level, so a day that reaches 0 m
@@ -109,7 +136,7 @@ function Row({ h, big }: { h: HillDay; big: boolean }) {
       style={{
         display: "flex",
         flexDirection: "column",
-        padding: big ? "34px 0" : "18px 0",
+        padding: `${pad}px 0`,
         borderTop: `2px solid ${C.line}`,
       }}
     >
@@ -135,11 +162,15 @@ function Row({ h, big }: { h: HillDay; big: boolean }) {
 
 // One region's (or a list's) hills, snowiest first.
 export async function hillsCard(title: string, hills: HillDay[], date: string) {
+  const big = hills.length <= 4;
+  // About 940 px for the rows: spread them out, within reason.
+  const content = big ? 112 : 86;
+  const pad = Math.round(Math.min(40, Math.max(16, (940 / hills.length - content) / 2)));
   return render(
-    <Card title="Rain or snow?" subtitle={`${title} · ${dayLabel(date)}`}>
-      <div style={{ display: "flex", flexDirection: "column", marginTop: 44 }}>
+    <Card title="Rain or snow?" titleSize={92} subtitle={`${title} · ${dayLabel(date)}`}>
+      <div style={{ display: "flex", flexDirection: "column", marginTop: 40 }}>
         {hills.map((h) => (
-          <Row key={h.m.id} h={h} big={hills.length <= 4} />
+          <Row key={h.m.id} h={h} big={big} pad={pad} />
         ))}
       </div>
     </Card>
@@ -207,10 +238,367 @@ export async function coverCard(regions: { name: string; hills: HillDay[] }[], d
   );
 }
 
+
+// --- A hill's slide: its card from the region pages -------------------------
+
+// The site's dark theme, for the parts of the card the share images don't use.
+const S = {
+  surface: "#13181d",
+  line2: "#2f3840",
+  muted: "#9aa7b5",
+  tick: "#5f6e7b",
+  scene: "#000000",
+  ground: "rgba(0,0,0,0.45)",
+  sun: "#f2c94c",
+  partly: "#b8c4d0",
+  cloud: "#aab6c2",
+  fog: "#c4b8a8",
+};
+
+const alpha = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+// The condition chips' colours (CONDITION in lib/Conditions.ts, as Tailwind).
+const CHIP: Record<Condition, { color: string; bg: string }> = {
+  snow: { color: C.frost, bg: alpha(C.frost, 0.15) },
+  mixed: { color: C.wet, bg: alpha(C.wet, 0.15) },
+  rain: { color: C.rain, bg: alpha(C.rain, 0.15) },
+  dry: { color: C.ink2, bg: alpha(C.ink, 0.1) },
+  clear: { color: S.sun, bg: alpha(S.sun, 0.15) },
+  partly: { color: S.partly, bg: alpha(S.partly, 0.15) },
+  cloudy: { color: S.cloud, bg: alpha(S.cloud, 0.2) },
+  fog: { color: S.fog, bg: alpha(S.fog, 0.15) },
+};
+
+const MONO = "IBM Plex Mono";
+const CONDENSED = "Archivo Condensed";
+
+// A trail-sign chip: condensed capitals with a solid edge in its colour.
+function Chip({ condition, size = 22 }: { condition: Condition; size?: number }) {
+  const c = CHIP[condition];
+  return (
+    <div
+      style={{
+        display: "flex",
+        fontFamily: CONDENSED,
+        fontWeight: 600,
+        fontSize: size,
+        letterSpacing: "0.05em",
+        textTransform: "uppercase",
+        color: c.color,
+        background: c.bg,
+        borderLeft: `3px solid ${c.color}`,
+        padding: "3px 12px",
+      }}
+    >
+      {CONDITION[condition].label}
+    </div>
+  );
+}
+
+function Figure({ value, unit, size = 64 }: { value: string; unit?: string; size?: number }) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", fontFamily: CONDENSED, lineHeight: 1.05 }}>
+      <div style={{ fontSize: size, fontWeight: 700, color: C.ink }}>{value}</div>
+      {unit && <div style={{ fontSize: size * 0.45, color: S.muted, marginLeft: 4 }}>{unit}</div>}
+    </div>
+  );
+}
+
+const Label = ({ children, mono = false }: { children: ReactNode; mono?: boolean }) => (
+  <div style={{ fontFamily: mono ? MONO : "Archivo", fontSize: mono ? 21 : 22, color: S.muted }}>{children}</div>
+);
+
+function Stat({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 8 }}>
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+// The elevation diagram (ElevationDiagram in components/ElevationVisualizer.tsx),
+// drawn at a fixed size: rain, wet snow and snow bands, the ridge with its
+// contours and trees, the freezing level, altimeter ticks and the labelled lifts.
+function Diagram({ m, fl, sky, width, height }: { m: MountainConfig; fl: number; sky: Sky; width: number; height: number }) {
+  const { minElevation: min, maxElevation: max } = m;
+  const pct = (e: number) => ((Math.min(max, Math.max(min, e)) - min) / (max - min)) * 100;
+  const X = (x: number) => (x / 100) * width;
+  const Y = (h: number) => height - (h / 100) * height; // h: % from the bottom
+  const px = (pts: [number, number][]) => pts.map(([x, h]): [number, number] => [X(x), Y(h)]);
+
+  const ridge = rounded(m.profile, pct);
+  const back: [number, number][] = m.profile
+    .map(([x, e]): [number, number] => [Math.min(100, Math.max(0, 100 - x * 0.9 - 4)), e - 90])
+    .sort((a, b) => a[0] - b[0]);
+  const snowLine = fl - SNOW_LINE_OFFSET;
+  const ticks: number[] = [];
+  for (let e = Math.ceil(min / 100) * 100; e <= max; e += 100) ticks.push(e);
+  const scale = height / 384; // the site's diagram is 384 px tall
+  const band = (from: number, to: number, colour: string) => (
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: Y(to),
+        height: Y(from) - Y(to),
+        background: alpha(colour, 0.1),
+      }}
+    />
+  );
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        position: "relative",
+        width: width + 2,
+        height: height + 2,
+        background: S.scene,
+        border: `1px solid ${S.line2}`,
+        overflow: "hidden",
+      }}
+    >
+      {band(0, pct(snowLine), C.rain)}
+      {band(pct(snowLine), pct(fl), C.wet)}
+      {band(pct(fl), 100, C.frost)}
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{ position: "absolute", left: 0, top: 0 }}>
+        <path d={polylinePath(px(rounded(back, pct)), 1)} fill="none" stroke={m.color} strokeOpacity={0.22} strokeWidth={2} />
+        <path
+          d={`${polylinePath(px(ridge), 1)}L${width} ${height}L0 ${height}Z`}
+          fill={S.ground}
+          stroke={m.color}
+          strokeOpacity={0.9}
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+        />
+        {contours(m.id, ridge).map((pts, k) => (
+          <path
+            key={k}
+            d={polylinePath(px(pts), 1)}
+            fill="none"
+            stroke={m.color}
+            strokeOpacity={0.2 - k * 0.03}
+            strokeWidth={2}
+          />
+        ))}
+        <line
+          x1={0}
+          x2={width}
+          y1={Y(pct(fl))}
+          y2={Y(pct(fl))}
+          stroke="white"
+          strokeOpacity={0.7}
+          strokeWidth={2}
+          strokeDasharray="8 6"
+        />
+        {ticks.map((e) => (
+          <line
+            key={e}
+            x1={0}
+            x2={e % 500 === 0 ? 18 : 9}
+            y1={Y(pct(e))}
+            y2={Y(pct(e))}
+            stroke="white"
+            strokeOpacity={0.4}
+            strokeWidth={2}
+          />
+        ))}
+      </svg>
+      {placeTrees(m.id, ridge).map((t, i) => {
+        const h = t.size * scale;
+        return (
+          <svg
+            key={i}
+            viewBox={TREE_VIEWBOX}
+            width={h * TREE_ASPECT}
+            height={h}
+            style={{
+              position: "absolute",
+              left: X(t.x) - (h * TREE_ASPECT) / 2,
+              top: Y(t.y) - h + 1,
+              opacity: t.opacity,
+            }}
+          >
+            <path d={TREE_PATH} fill={m.color} stroke={m.color} strokeWidth={0.6} />
+          </svg>
+        );
+      })}
+      {m.landmarks.map((l) => {
+        const at = Y(Math.min(91, Math.max(9, pct(l.elevation))));
+        return (
+          <div
+            key={l.name}
+            style={{
+              position: "absolute",
+              left: 28,
+              right: 16,
+              top: at - 22,
+              height: 44,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <div style={{ display: "flex", background: "rgba(0,0,0,0.9)", padding: "6px 14px", fontSize: 24, gap: 10 }}>
+              <div style={{ color: C.ink }}>{l.name}</div>
+              <div style={{ fontFamily: MONO, color: S.muted }}>{`${fmt(l.elevation)} m`}</div>
+            </div>
+            {/* On a dark backing, so the ridge and trees don't show through. */}
+            <div style={{ display: "flex", background: "rgba(0,0,0,0.9)" }}>
+              <Chip condition={conditionAt(l.elevation, fl, sky)} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// "Sun 1 p.m." in the hill's time zone.
+const hourLabel = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleString("en-CA", { timeZone, weekday: "short", hour: "numeric" });
+
+export interface HillSlide {
+  m: MountainConfig;
+  now: HillNow;
+  snow: SnowNow | undefined;
+  day: DayForecast | undefined; // the day the post is for
+  dayName: string; // "Today" or "Tomorrow"
+}
+
+export async function hillSlide({ m, now, snow, day, dayName }: HillSlide) {
+  const { low, high } = extremes(m);
+  const fl = now.freezingLevel;
+  const inner = CARD_SIZE.width - 2 * 48 - 2 * 40 - 2; // card padding and border
+  const temp = (e: number) => `${Math.round(tempAt(now.profile, e) * 10) / 10}°`;
+  const freezing = day
+    ? day.freezing.min <= 0
+      ? `up to ${fmt(day.freezing.max)} m`
+      : `${fmt(day.freezing.min)}–${fmt(day.freezing.max)} m`
+    : "–";
+
+  return render(
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        background: C.bg,
+        color: C.ink,
+        fontFamily: "Archivo",
+        padding: "52px 48px 44px",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <LogoArt color="white" height={40} />
+        <div style={{ fontFamily: CONDENSED, fontWeight: 600, fontSize: 28, letterSpacing: "0.05em", color: C.faint, textTransform: "uppercase" }}>
+          Rain or snow?
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          marginTop: 32,
+          background: S.surface,
+          border: `1px solid ${C.line}`,
+          borderTop: `6px solid ${m.color}`,
+          padding: "36px 40px 34px",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <svg viewBox="0 0 24 18" width={40} height={30} fill={m.color}>
+                {mountainIconPaths(m.id).map((d) => (
+                  <path key={d} d={d} />
+                ))}
+              </svg>
+              <div style={{ fontFamily: CONDENSED, fontWeight: 800, fontSize: 60, letterSpacing: "0.03em", textTransform: "uppercase", lineHeight: 1 }}>
+                {m.name}
+              </div>
+            </div>
+            <div style={{ fontSize: 23, color: S.muted, marginTop: 10 }}>
+              {`${fmt(low)}–${fmt(high)} m lifts · ${fmt(vertical(m))} m vertical`}
+            </div>
+            <div style={{ fontSize: 30, color: C.ink2, marginTop: 8 }}>{verdict(m, fl, now)}</div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+            <Figure value={fmt(fl)} unit="m" size={72} />
+            <div style={{ fontSize: 22, color: S.muted }}>Freezing level</div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 24, marginTop: 26, padding: "22px 0", borderTop: `1px solid ${S.line2}`, borderBottom: `1px solid ${S.line2}` }}>
+          <Stat label={`Top lift · ${fmt(high)} m`}>
+            <Figure value={temp(high)} />
+            <div style={{ display: "flex" }}>
+              <Chip condition={conditionAt(high, fl, now)} />
+            </div>
+          </Stat>
+          <Stat label={`Lowest lift · ${fmt(low)} m`}>
+            <Figure value={temp(low)} />
+            <div style={{ display: "flex" }}>
+              <Chip condition={conditionAt(low, fl, now)} />
+            </div>
+          </Stat>
+          {snow ? (
+            <Stat label="Snow depth">
+              <Figure value={fmt(snow.cm)} unit="cm" />
+              <Label mono>{snow.new24 ? `+${snow.new24} cm in 24 h` : snow.where}</Label>
+            </Stat>
+          ) : (
+            <div style={{ display: "flex", flex: 1 }} />
+          )}
+        </div>
+
+        <div style={{ display: "flex", marginTop: 26 }}>
+          <Diagram m={m} fl={fl} sky={now} width={inner} height={540} />
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>
+          <div style={{ fontFamily: CONDENSED, fontWeight: 600, fontSize: 24, letterSpacing: "0.05em", textTransform: "uppercase", color: C.ink2 }}>
+            {day ? `${dayName}, ${dayLabel(day.date)}` : dayName}
+          </div>
+          <div style={{ display: "flex", gap: 24, marginTop: 10 }}>
+            {(
+              [
+                ["New snow up top", day ? `${day.top.snow} cm` : "–"],
+                ["Rain at the base", day ? `${day.bottom.rain} mm` : "–"],
+                ["Freezing level", freezing],
+              ] as const
+            ).map(([label, value]) => (
+              <Stat key={label} label={label}>
+                <div style={{ fontFamily: MONO, fontSize: 30, color: C.ink }}>{value}</div>
+              </Stat>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto", fontSize: 24, color: C.faint }}>
+        <div>{`Now: ${hourLabel(now.time, m.timeZone)}`}</div>
+        <div>{`openpeaks.ca/${m.id}`}</div>
+      </div>
+    </div>
+  );
+}
+
 const render = async (node: ReactElement) =>
   new ImageResponse(node, {
     ...CARD_SIZE,
     fonts: await loadFonts(),
     // Made on request for a post, so the CDN keeps it only briefly.
-    headers: { "Cache-Control": "public, s-maxage=600" },
+    headers: {
+      "Cache-Control": "public, s-maxage=600",
+      // Made for posts, not search (robots.txt also keeps crawlers out of /social).
+      "X-Robots-Tag": "noindex, nofollow",
+    },
   });

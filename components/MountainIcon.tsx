@@ -48,6 +48,9 @@ const PATHS: Partial<Record<MountainId, string[]>> = {
 
 const GENERIC = ["M0 18 12 2l12 16Z"];
 
+// A hill's silhouette paths, on the 24 x 18 grid (also drawn on the Instagram cards).
+export const mountainIconPaths = (id: MountainId) => PATHS[id] ?? GENERIC;
+
 export default function MountainIcon({
   id,
   color,
@@ -64,7 +67,7 @@ export default function MountainIcon({
       className={`shrink-0 ${className}`}
       aria-hidden="true"
     >
-      {(PATHS[id] ?? GENERIC).map((d) => (
+      {mountainIconPaths(id).map((d) => (
         <path key={d} d={d} />
       ))}
     </svg>
