@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PageLink from "@/components/PageLink";
-import LegalPage from "@/components/LegalPage";
+import ProsePage from "@/components/ProsePage";
 import { CREATOR_NAME, CREATOR_URL } from "@/components/SiteFooter";
 import { OPEN_GRAPH, SITE_NAME } from "@/lib/Site";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title={TITLE} updated="November 20, 2026">
+    <ProsePage title={TITLE} updated="November 20, 2026">
       <p>
         {SITE_NAME} (openpeaks.ca) is a free site run by{" "}
         <a href={CREATOR_URL}>{CREATOR_NAME}</a>. By using it you agree to these terms.
@@ -116,6 +116,6 @@ export default function TermsPage() {
       <p>
         Questions? Get in touch through <a href={CREATOR_URL}>romanhermens.com</a>.
       </p>
-    </LegalPage>
+    </ProsePage>
   );
 }

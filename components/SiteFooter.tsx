@@ -1,5 +1,5 @@
 import PageLink from "@/components/PageLink";
-import { ExternalArrow } from "@/components/Icons";
+import { ExternalArrow, Instagram } from "@/components/Icons";
 import PillLink from "@/components/PillLink";
 import { SITE_NAME } from "@/lib/Site";
 
@@ -9,9 +9,10 @@ export const CREATOR_URL = "https://romanhermens.com";
 // people choose what to give. Stripe hosts the checkout, so no payment details or
 // keys touch this site. The button is hidden while this is empty.
 export const SUPPORT_URL = "https://buy.stripe.com/cNi6oAaPp6fc8KRcNy6wE01";
+export const INSTAGRAM_URL = "https://www.instagram.com/open_peaks/";
 
 // The site-wide footer under every page: who made it, a way to support the
-// site, and the legal pages. Each
+// site, Instagram, how to install it, and the legal pages. Each
 // page keeps its own data-source credits above this.
 export default function SiteFooter() {
   return (
@@ -37,8 +38,23 @@ export default function SiteFooter() {
               Buy me a coffee
             </PillLink>
           )}
-          <nav aria-label="Legal">
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 underline hover:text-ink"
+          >
+            <Instagram className="h-4 w-4" />
+            Instagram
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+          <nav aria-label="About the site">
             <ul className="flex gap-4">
+              <li>
+                <PageLink href="/install" className="underline hover:text-ink">
+                  Install
+                </PageLink>
+              </li>
               <li>
                 <PageLink href="/privacy" className="underline hover:text-ink">
                   Privacy

@@ -59,3 +59,12 @@ export const Pencil = (p: IconProps) => (
     <path d="M3 13h3l7-7-3-3-7 7v3Z" />
   </Icon>
 );
+
+// The Instagram camera mark.
+export const Instagram = (p: IconProps) => (
+  <Icon strokeWidth={1.5} {...p}>
+    <rect x="2" y="2" width="12" height="12" rx="3.5" />
+    <circle cx="8" cy="8" r="2.75" />
+    <circle cx="11.5" cy="4.5" r="0.25" fill="currentColor" />
+  </Icon>
+);
