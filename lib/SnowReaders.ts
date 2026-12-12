@@ -65,9 +65,20 @@ export const REPORT_PAGES: Record<MountainId, string> = {
   "powder-king": "https://www.powderking.com/mountain/ski-report",
 };
 
+// The resort's site couldn't be reached or turned the request away, as opposed
+// to a reader not finding what it expects on a page it did get (a plain Error).
+export class Unreachable extends Error {}
+
 async function get(url: string) {
-  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) throw new Error(`snow report ${url}: ${res.status} ${res.statusText}`);
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
+  } catch (err) {
+    const e = err as Error & { cause?: { code?: string } };
+    const why = e.name === "TimeoutError" ? "timed out" : (e.cause?.code ?? e.message);
+    throw new Unreachable(`snow report ${url}: ${why}`, { cause: err });
+  }
+  if (!res.ok) throw new Unreachable(`snow report ${url}: ${res.status} ${res.statusText}`);
   return res;
 }
 const getPage = async (url: string) => (await get(url)).text();
@@ -308,28 +319,56 @@ async function sasquatch(): Promise<SnowReport> {
   );
 }
 
-// Manning lists label then value: "Current Snow Depth – Top Base 85cm" and
-// "New Snowfall - Top Base (24-hour period) 0cm". The depths are blank until
-// the season's first report.
+// Manning's conditions page embeds a Mountain Manager report, read here from its
+// own page. Each area is an <h3> ("Base Area", "Top of Bear Chair") followed by
+// <dt>label</dt><dd><span data-unit="imperial">36"</span><span data-unit="metric">91cm</span></dd>,
+// under "Updated Dec 9, 2:11 PM" (no year).
+const MANNING_REPORT = "https://manningpark.mtnmanager.net/_mtn/snow-report?sections=snow";
+
 async function manning(): Promise<SnowReport> {
   const url = REPORT_PAGES.manning;
-  const text = pageText(await getPage(url));
-  if (!/Current Snow Depth . Top Base/.test(text)) {
-    throw new Error("snow report manning: snow depth not found on the page");
+  const page = await getPage(MANNING_REPORT);
+  const start = page.indexOf('id="snow"');
+  if (start === -1) throw new Error("snow report manning: snow section not found on the report");
+
+  const areas = new Map<string, Map<string, number>>();
+  for (const part of page.slice(start).split(/<h3[^>]*>/).slice(1)) {
+    const name = part.slice(0, part.indexOf("<")).trim().toLowerCase();
+    const figures = new Map<string, number>();
+    for (const m of part.matchAll(/<dt[^>]*>([^<]+)<\/dt>\s*<dd>[\s\S]*?data-unit="metric">\s*(\d+(?:\.\d+)?) ?cm/g)) {
+      figures.set(m[1].trim().toLowerCase(), Number(m[2]));
+    }
+    areas.set(name, figures);
   }
+  const top = areas.get("top of bear chair");
+  const bottom = areas.get("base area");
+  if (!top && !bottom) throw new Error("snow report manning: no Top of Bear Chair or Base Area on the report");
+
+  const updated = page.match(/class="mtn-updated">\s*Updated ([^<]+?)\s*</)?.[1] ?? null;
+  if (updated) {
+    // Undated by year: the most recent such date that isn't in the future.
+    const now = new Date();
+    let at = Date.parse(`${updated.split(",")[0]}, ${now.getFullYear()} 12:00 PST`);
+    if (at > now.getTime() + 2 * 24 * 3600 * 1000) at = Date.parse(`${updated.split(",")[0]}, ${now.getFullYear() - 1} 12:00 PST`);
+    if (isStale(at)) return { status: "not-posted", url };
+  }
+
   const depths = stats([
-    ["Top", num(text, /Current Snow Depth . Top Base (\d+(?:\.\d+)?) ?cm/i)],
-    ["Bottom", num(text, /Current Snow Depth . Bottom Base (\d+(?:\.\d+)?) ?cm/i)],
+    ["Top", top?.get("base") ?? null],
+    ["Bottom", bottom?.get("base") ?? null],
   ]);
   if (depths.length === 0) return { status: "not-posted", url };
+  const fall = top ?? bottom!;
   return ok(
     url,
     depths,
     stats([
-      ["24 hours", num(text, /New Snowfall - Top Base \(24-hour period\) (\d+(?:\.\d+)?) ?cm/i)],
-      ["48 hours", num(text, /New Snowfall - Top Base \(48-hour period\) (\d+(?:\.\d+)?) ?cm/i)],
+      ["Overnight", fall.get("overnight") ?? null],
+      ["24 hours", fall.get("24 hours") ?? null],
+      ["48 hours", fall.get("48 hours") ?? null],
+      ["7 days", fall.get("7 days") ?? null],
     ]),
-    null // Manning doesn't timestamp its report
+    updated
   );
 }
 
